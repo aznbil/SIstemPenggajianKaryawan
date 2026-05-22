@@ -9,5 +9,5 @@ package controller;
  * @author purcell
  */
 public class KaryawanController {
-    
+
 }
