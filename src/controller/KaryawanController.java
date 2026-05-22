@@ -17,7 +17,6 @@ public class KaryawanController {
     
     public KaryawanController(MainFrame view) {
         this.view = view;
-        DatabaseConnection.createTableIfNotExists();
     }
     
     // CREATE
