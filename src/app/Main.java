@@ -4,17 +4,16 @@
  */
 package app;
 
-/**
- *
- * @author purcell
- */
-public class Main {
+import view.MainFrame;
+import javax.swing.SwingUtilities;
 
-    /**
-     * @param args the command line arguments
-     */
+public class Main {
     public static void main(String[] args) {
-        // TODO code application logic here
+        SwingUtilities.invokeLater(new Runnable() {
+            @Override
+            public void run() {
+                new MainFrame().setVisible(true);
+            }
+        });
     }
-    
 }
