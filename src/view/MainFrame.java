@@ -151,17 +151,15 @@ public class MainFrame extends JFrame {
         btnRefresh.addActionListener(e -> {
             txtCari.setText("");  // Kosongkan field pencarian
             loadData();           // Load semua data
-            // TIDAK ADA POPUP
         });
         
-        // Tombol Reset - Khusus reset pencarian (tanpa popup)
+        // Tombol Reset - Khusus reset pencarian 
         btnReset.addActionListener(e -> {
             txtCari.setText("");  // Kosongkan field pencarian
             karyawanController.resetSearch();  // Reset pencarian di controller
-            // TIDAK ADA POPUP
         });
         
-        // Tombol Cari - FITUR PENCARIAN (popup hanya jika data tidak ditemukan)
+        // Tombol Cari - FITUR PENCARIAN
         btnCari.addActionListener(e -> cariKaryawan());
         
         // Enter key di field pencarian
@@ -319,7 +317,7 @@ public class MainFrame extends JFrame {
         }
     }
     
-    // ========== METHOD PENCARIAN - TANPA POPUP KECUALI DATA TIDAK DITEMUKAN ==========
+    // PENCARIAN
     private void cariKaryawan() {
         String keyword = txtCari.getText().trim();
         
@@ -332,10 +330,9 @@ public class MainFrame extends JFrame {
             return;
         }
         
-        // Panggil method search dari controller (popup hanya muncul jika data tidak ditemukan)
+        // Panggil method search dari controller
         karyawanController.searchAndLoadToTable(keyword);
     }
-    // ========================================================================
     
     private void loadData() {
         karyawanController.loadDataKeTabel();
