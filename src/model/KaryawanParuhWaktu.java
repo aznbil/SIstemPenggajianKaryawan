@@ -23,8 +23,15 @@ public class KaryawanParuhWaktu extends Karyawan { // inheritance
     }
     
     // Getter Setter
-    public int getJamKerja() { return jamKerja; }
-    public void setJamKerja(int jamKerja) { this.jamKerja = jamKerja; }
+    public int getJamKerja() { 
+        return jamKerja; 
+    }
     
-    public int getUpahPerJam() { return UPAH_PER_JAM; }
+    public void setJamKerja(int jamKerja) { 
+        this.jamKerja = jamKerja; 
+    }
+    
+    public int getUpahPerJam() { 
+        return UPAH_PER_JAM; 
+    }
 }
