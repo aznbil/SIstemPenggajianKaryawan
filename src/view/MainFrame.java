@@ -10,16 +10,17 @@ import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
 import java.awt.event.*;
+
 /**
  *
  * @author purcell
  */
-public class MainFrame extends JFrame{
+public class MainFrame extends JFrame {
     // Komponen GUI
     private JTable tblKaryawan;
     private JTextField txtNip, txtNama, txtGajiPokok, txtBonus, txtJamKerja, txtCari;
     private JComboBox<String> cmbJenisKontrak;
-    private JButton btnTambah, btnUpdate, btnHapus, btnRefresh, btnCari, btnHitungGaji;
+    private JButton btnTambah, btnUpdate, btnHapus, btnRefresh, btnReset, btnCari, btnHitungGaji;
     private JTextArea txtAreaHasil;
     private JTabbedPane tabPane;
     
@@ -77,11 +78,14 @@ public class MainFrame extends JFrame{
         cmbJenisKontrak = new JComboBox<>(new String[]{"Tetap", "Paruh Waktu"});
         panelForm.add(cmbJenisKontrak);
         
-        panelForm.add(new JLabel("Gaji Pokok/Bonus/Jam:"));
+        panelForm.add(new JLabel("Gaji Pokok / Bonus / Jam Kerja:"));
         JPanel panelInline = new JPanel(new GridLayout(1, 3, 5, 0));
         txtGajiPokok = new JTextField();
+        txtGajiPokok.setToolTipText("Gaji Pokok (untuk karyawan tetap)");
         txtBonus = new JTextField();
+        txtBonus.setToolTipText("Bonus (untuk karyawan tetap)");
         txtJamKerja = new JTextField();
+        txtJamKerja.setToolTipText("Jam Kerja (untuk karyawan paruh waktu)");
         panelInline.add(txtGajiPokok);
         panelInline.add(txtBonus);
         panelInline.add(txtJamKerja);
@@ -93,13 +97,16 @@ public class MainFrame extends JFrame{
         btnUpdate = new JButton("Update");
         btnHapus = new JButton("Hapus");
         btnRefresh = new JButton("Refresh");
+        btnReset = new JButton("Reset");
         btnCari = new JButton("Cari");
-        txtCari = new JTextField(10);
+        txtCari = new JTextField(15);
+        txtCari.setToolTipText("Cari berdasarkan NIP atau Nama");
         
         panelButton.add(btnTambah);
         panelButton.add(btnUpdate);
         panelButton.add(btnHapus);
         panelButton.add(btnRefresh);
+        panelButton.add(btnReset);
         panelButton.add(new JLabel("Cari:"));
         panelButton.add(txtCari);
         panelButton.add(btnCari);
@@ -133,17 +140,47 @@ public class MainFrame extends JFrame{
         
         add(tabPane);
         
-        // Event Listeners
+        // ========== EVENT LISTENERS ==========
+        
+        // Tombol CRUD
         btnTambah.addActionListener(e -> tambahKaryawan());
         btnUpdate.addActionListener(e -> updateKaryawan());
         btnHapus.addActionListener(e -> hapusKaryawan());
-        btnRefresh.addActionListener(e -> loadData());
+        
+        // Tombol Refresh - Reset pencarian dan reload data (tanpa popup)
+        btnRefresh.addActionListener(e -> {
+            txtCari.setText("");  // Kosongkan field pencarian
+            loadData();           // Load semua data
+            // TIDAK ADA POPUP
+        });
+        
+        // Tombol Reset - Khusus reset pencarian (tanpa popup)
+        btnReset.addActionListener(e -> {
+            txtCari.setText("");  // Kosongkan field pencarian
+            karyawanController.resetSearch();  // Reset pencarian di controller
+            // TIDAK ADA POPUP
+        });
+        
+        // Tombol Cari - FITUR PENCARIAN (popup hanya jika data tidak ditemukan)
         btnCari.addActionListener(e -> cariKaryawan());
+        
+        // Enter key di field pencarian
+        txtCari.addKeyListener(new KeyAdapter() {
+            @Override
+            public void keyPressed(KeyEvent e) {
+                if (e.getKeyCode() == KeyEvent.VK_ENTER) {
+                    cariKaryawan();
+                }
+            }
+        });
+        
+        // Tombol Hitung Gaji (Multithread)
         btnHitungGaji.addActionListener(e -> {
             txtAreaHasil.setText("");
             penggajianController.hitungGajiSemuaKaryawan();
         });
         
+        // Klik pada tabel untuk mengisi form
         tblKaryawan.addMouseListener(new MouseAdapter() {
             public void mouseClicked(MouseEvent e) {
                 int row = tblKaryawan.getSelectedRow();
@@ -165,6 +202,7 @@ public class MainFrame extends JFrame{
             }
         });
         
+        // Combo box listener untuk mengaktifkan field yang sesuai
         cmbJenisKontrak.addActionListener(e -> updateFormVisibility());
         updateFormVisibility();
     }
@@ -180,7 +218,7 @@ public class MainFrame extends JFrame{
     }
     
     private void tambahKaryawan() {
-        if (txtNip.getText().isEmpty() || txtNama.getText().isEmpty()) {
+        if (txtNip.getText().trim().isEmpty() || txtNama.getText().trim().isEmpty()) {
             JOptionPane.showMessageDialog(this, "NIP dan Nama harus diisi!");
             return;
         }
@@ -190,29 +228,36 @@ public class MainFrame extends JFrame{
         
         if (cmbJenisKontrak.getSelectedItem().equals("Tetap")) {
             try {
-                gajiPokok = Double.parseDouble(txtGajiPokok.getText());
-                bonus = Double.parseDouble(txtBonus.getText());
+                gajiPokok = Double.parseDouble(txtGajiPokok.getText().trim());
+                bonus = Double.parseDouble(txtBonus.getText().trim());
             } catch (NumberFormatException e) {
                 JOptionPane.showMessageDialog(this, "Gaji Pokok dan Bonus harus angka!");
                 return;
             }
         } else {
             try {
-                jamKerja = Integer.parseInt(txtJamKerja.getText());
+                jamKerja = Integer.parseInt(txtJamKerja.getText().trim());
+                if (jamKerja < 0) {
+                    JOptionPane.showMessageDialog(this, "Jam Kerja tidak boleh negatif!");
+                    return;
+                }
             } catch (NumberFormatException e) {
                 JOptionPane.showMessageDialog(this, "Jam Kerja harus angka!");
                 return;
             }
         }
         
-        karyawanController.tambahKaryawan(
-            txtNip.getText(), txtNama.getText(),
+        boolean success = karyawanController.tambahKaryawan(
+            txtNip.getText().trim(), 
+            txtNama.getText().trim(),
             cmbJenisKontrak.getSelectedItem().toString(),
             gajiPokok, bonus, jamKerja
         );
         
-        loadData();
-        clearForm();
+        if (success) {
+            loadData();
+            clearForm();
+        }
     }
     
     private void updateKaryawan() {
@@ -228,20 +273,34 @@ public class MainFrame extends JFrame{
         int jamKerja = 0;
         
         if (cmbJenisKontrak.getSelectedItem().equals("Tetap")) {
-            gajiPokok = Double.parseDouble(txtGajiPokok.getText());
-            bonus = Double.parseDouble(txtBonus.getText());
+            try {
+                gajiPokok = Double.parseDouble(txtGajiPokok.getText().trim());
+                bonus = Double.parseDouble(txtBonus.getText().trim());
+            } catch (NumberFormatException e) {
+                JOptionPane.showMessageDialog(this, "Gaji Pokok dan Bonus harus angka!");
+                return;
+            }
         } else {
-            jamKerja = Integer.parseInt(txtJamKerja.getText());
+            try {
+                jamKerja = Integer.parseInt(txtJamKerja.getText().trim());
+            } catch (NumberFormatException e) {
+                JOptionPane.showMessageDialog(this, "Jam Kerja harus angka!");
+                return;
+            }
         }
         
-        karyawanController.updateKaryawan(
-            id, txtNip.getText(), txtNama.getText(),
+        boolean success = karyawanController.updateKaryawan(
+            id, 
+            txtNip.getText().trim(), 
+            txtNama.getText().trim(),
             cmbJenisKontrak.getSelectedItem().toString(),
             gajiPokok, bonus, jamKerja
         );
         
-        loadData();
-        clearForm();
+        if (success) {
+            loadData();
+            clearForm();
+        }
     }
     
     private void hapusKaryawan() {
@@ -252,20 +311,31 @@ public class MainFrame extends JFrame{
         }
         
         int id = (int) tblKaryawan.getValueAt(row, 0);
-        karyawanController.hapusKaryawan(id);
-        loadData();
-        clearForm();
-    }
-    
-    private void cariKaryawan() {
-        String keyword = txtCari.getText().trim();
-        if (keyword.isEmpty()) {
+        boolean success = karyawanController.hapusKaryawan(id);
+        
+        if (success) {
             loadData();
-        } else {
-            // Implementasi search bisa ditambahkan
-            JOptionPane.showMessageDialog(this, "Mencari: " + keyword);
+            clearForm();
         }
     }
+    
+    // ========== METHOD PENCARIAN - TANPA POPUP KECUALI DATA TIDAK DITEMUKAN ==========
+    private void cariKaryawan() {
+        String keyword = txtCari.getText().trim();
+        
+        if (keyword.isEmpty()) {
+            JOptionPane.showMessageDialog(this, 
+                "Masukkan kata kunci pencarian (NIP atau Nama)!",
+                "Peringatan", 
+                JOptionPane.WARNING_MESSAGE);
+            txtCari.requestFocus();
+            return;
+        }
+        
+        // Panggil method search dari controller (popup hanya muncul jika data tidak ditemukan)
+        karyawanController.searchAndLoadToTable(keyword);
+    }
+    // ========================================================================
     
     private void loadData() {
         karyawanController.loadDataKeTabel();
@@ -278,10 +348,10 @@ public class MainFrame extends JFrame{
         txtBonus.setText("");
         txtJamKerja.setText("");
         cmbJenisKontrak.setSelectedIndex(0);
-        txtCari.setText("");
         tblKaryawan.clearSelection();
     }
     
+    // Method yang dipanggil oleh controller untuk update GUI
     public void tampilkanHasilPenggajian(String pesan) {
         txtAreaHasil.append(pesan);
         txtAreaHasil.setCaretPosition(txtAreaHasil.getDocument().getLength());
@@ -293,5 +363,10 @@ public class MainFrame extends JFrame{
     
     public DefaultTableModel getTableModel() {
         return (DefaultTableModel) tblKaryawan.getModel();
+    }
+    
+    // Getter untuk komponen yang dibutuhkan controller (opsional)
+    public JTextField getTxtCari() {
+        return txtCari;
     }
 }
