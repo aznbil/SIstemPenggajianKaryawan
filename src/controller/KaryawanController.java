@@ -11,6 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 import javax.swing.JOptionPane;
 import javax.swing.table.DefaultTableModel;
+
 /**
  *
  * @author purcell
@@ -127,32 +128,52 @@ public class KaryawanController {
         return false;
     }
     
-    // Search by NIP atau Nama
-    public List<Karyawan> searchKaryawan(String keyword) {
-        List<Karyawan> results = new ArrayList<>();
-        String sql = "SELECT * FROM karyawan WHERE nip LIKE ? OR nama LIKE ?";
+    // PENCARIAN
+    public void searchAndLoadToTable(String keyword) {
+        DefaultTableModel model = view.getTableModel();
+        model.setRowCount(0); // Clear existing data
+        
+        String sql = "SELECT * FROM karyawan WHERE nip LIKE ? OR nama LIKE ? ORDER BY id";
         
         try (PreparedStatement pstmt = DatabaseConnection.getConnection().prepareStatement(sql)) {
-            pstmt.setString(1, "%" + keyword + "%");
-            pstmt.setString(2, "%" + keyword + "%");
+            String searchPattern = "%" + keyword + "%";
+            pstmt.setString(1, searchPattern);
+            pstmt.setString(2, searchPattern);
             
-            try (ResultSet rs = pstmt.executeQuery()) {
-                while (rs.next()) {
-                    Karyawan k;
-                    if (rs.getString("jenis_kontrak").equals("Tetap")) {
-                        k = new KaryawanTetap(rs.getString("nip"), rs.getString("nama"),
-                                             rs.getDouble("gaji_pokok"), rs.getDouble("bonus"));
-                    } else {
-                        k = new KaryawanParuhWaktu(rs.getString("nip"), rs.getString("nama"),
-                                                  rs.getInt("jam_kerja"));
-                    }
-                    k.setId(rs.getInt("id"));
-                    results.add(k);
-                }
+            ResultSet rs = pstmt.executeQuery();
+            
+            int count = 0;
+            while (rs.next()) {
+                Object[] row = {
+                    rs.getInt("id"),
+                    rs.getString("nip"),
+                    rs.getString("nama"),
+                    rs.getString("jenis_kontrak"),
+                    rs.getDouble("gaji_pokok"),
+                    rs.getDouble("bonus"),
+                    rs.getInt("jam_kerja")
+                };
+                model.addRow(row);
+                count++;
             }
+            rs.close();
+            
+            // JIKA DATA TIDAK DITEMUKAN
+            if (count == 0) {
+                JOptionPane.showMessageDialog(view, 
+                    "Tidak ditemukan data dengan kata kunci: " + keyword,
+                    "Hasil Pencarian", 
+                    JOptionPane.INFORMATION_MESSAGE);
+            }
+            
         } catch (SQLException e) {
-            JOptionPane.showMessageDialog(view, "Error searching: " + e.getMessage());
+            JOptionPane.showMessageDialog(view, "Error searching: " + e.getMessage(), 
+                                          "Error", JOptionPane.ERROR_MESSAGE);
         }
-        return results;
+    }
+    
+    // Method untuk reset pencarian (tampilkan semua data)
+    public void resetSearch() {
+        loadDataKeTabel();
     }
 }
